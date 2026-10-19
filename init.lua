@@ -99,7 +99,7 @@ do
   vim.g.maplocalleader = ' '
 
   -- Set to true if you have a Nerd Font installed and selected in the terminal
-  vim.g.have_nerd_font = false
+  vim.g.have_nerd_font = true -- MINE
 
   -- [[ Setting options ]]
   --  See `:help vim.o`
@@ -165,7 +165,7 @@ do
   vim.o.cursorline = true
 
   -- Minimal number of screen lines to keep above and below the cursor.
-  vim.o.scrolloff = 10
+  vim.o.scrolloff = 0 -- MINE: prefer no padding
 
   -- if performing an operation that would fail due to unsaved changes in the buffer (like `:q`),
   -- instead raise a dialog asking if you wish to save the current file(s)
@@ -251,6 +251,72 @@ do
     group = vim.api.nvim_create_augroup('kickstart-highlight-yank', { clear = true }),
     callback = function() vim.hl.on_yank() end,
   })
+
+  -- MINE: additional keymaps
+  -- allows filtering the quickfix list
+  vim.api.nvim_command 'packadd cfilter'
+
+  -- Editing
+  vim.keymap.set('v', 'p', '<s-p>', { desc = 'Paste without overwriting register' })
+  vim.keymap.set('i', 'kj', '<ESC>', { desc = 'Escape insert mode' })
+  vim.keymap.set('v', 'J', ":m '>+1<CR>gv=gv", { desc = 'Move selection down' })
+  vim.keymap.set('v', 'K', ":m '>-2<CR>gv=gv", { desc = 'Move selection up' })
+  vim.keymap.set('n', 'n', 'nzzzv', { desc = 'Next search result (centered)' })
+  vim.keymap.set('n', 'N', 'Nzzzv', { desc = 'Prev search result (centered)' })
+
+  -- Navigation
+  vim.keymap.set('n', '-', '<CMD>Oil<CR>', { desc = 'Open oil file browser' })
+  vim.keymap.set('n', 'go', '<c-o>', { desc = 'Go to last cursor position (go-old)' })
+
+  -- Git
+  vim.keymap.set('n', '<leader>gg', '<CMD>Neogit<CR>', { desc = 'Open Neogit' })
+
+  -- Windows
+  vim.keymap.set('n', '<leader>wh', '<c-w>h', { desc = 'Window left' })
+  vim.keymap.set('n', '<leader>wl', '<c-w>l', { desc = 'Window right' })
+  vim.keymap.set('n', '<leader>wj', '<c-w>j', { desc = 'Window down' })
+  vim.keymap.set('n', '<leader>wk', '<c-w>k', { desc = 'Window up' })
+  vim.keymap.set('n', '<leader>wd', '<c-w>q', { desc = 'Window delete' })
+
+  -- Buffers
+  vim.keymap.set('n', '<leader>l', function()
+    require('telescope.builtin').buffers { sort_mru = true, ignore_current_buffer = true }
+  end, { desc = 'Last buffer (first in list)' })
+  vim.keymap.set('n', '<leader>bb', '<CMD>Telescope buffers<CR>', { desc = 'Find buffer' })
+  vim.keymap.set('n', '<leader>bd', '<CMD>bdelete<CR>', { desc = 'Delete buffer' })
+  vim.keymap.set('n', '<leader>bc', '<CMD>%bd | e# | bd# <CR>', { desc = 'Clean up buffers' })
+  vim.keymap.set('n', '<leader>bK', '<CMD>bdelete!<CR>', { desc = 'Force kill buffer' })
+  vim.keymap.set('n', '<leader>bs', '<CMD>enew<CR>', { desc = 'Scratch buffer' })
+
+  -- Files
+  vim.keymap.set('n', '<leader>fs', ':w<CR>', { desc = 'Save file' })
+  vim.keymap.set('n', '<leader>ff', '<CMD>Format<CR>', { desc = 'Format file' })
+  vim.keymap.set('n', '<leader>pf', '<CMD>Telescope find_files find_command=rg,--hidden,--files,--iglob,!.git<CR>', { desc = '[P]roject [F]iles' })
+
+  -- Search
+  vim.keymap.set('n', '<leader>sp', ':lua require("telescope").extensions.live_grep_args.live_grep_args()<CR>', { desc = 'Search project (with args)' })
+  vim.keymap.set('n', '<leader>*', '<CMD>Telescope grep_string<CR>', { desc = 'Search project for word under cursor' })
+  vim.keymap.set('v', '<leader>*', function()
+    local text = vim.getVisualSelection()
+    require('telescope.builtin').live_grep { default_text = text }
+  end, { desc = 'Search project for selected text' })
+
+  -- Yank paths
+  vim.keymap.set('n', '<leader>yy', "<CMD>call setreg('+', expand('%'))<CR>", { desc = 'Copy file relative path' })
+  vim.keymap.set('n', '<leader>yY', "<CMD>call setreg('+', expand('%:p'))<CR>", { desc = 'Copy file absolute path' })
+
+  -- Helper: get visual selection as string
+  function vim.getVisualSelection()
+    vim.cmd 'noau normal! "vy"'
+    local text = vim.fn.getreg 'v'
+    vim.fn.setreg('v', {})
+    text = string.gsub(text, '\n', '')
+    if #text > 0 then
+      return text
+    else
+      return ''
+    end
+  end
 end
 
 -- ============================================================
@@ -413,6 +479,9 @@ do
       { '<leader>s', group = '[S]earch', mode = { 'n', 'v' } },
       { '<leader>t', group = '[T]oggle' },
       { '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } }, -- Enable gitsigns recommended keymaps first
+      { '<leader>b', group = '[B]uffer' }, -- MINE
+      { '<leader>w', group = '[W]indow' }, -- MINE
+      { '<leader>y', group = '[Y]ank path' }, -- MINE
       { 'gr', group = 'LSP Actions', mode = { 'n' } },
     },
   }
@@ -434,7 +503,7 @@ do
   -- Load the colorscheme here.
   -- Like many other themes, this one has different styles, and you could load
   -- any other, such as 'tokyonight-storm', 'tokyonight-moon', or 'tokyonight-day'.
-  vim.cmd.colorscheme 'tokyonight-night'
+  vim.cmd.colorscheme 'tokyonight-storm' -- MINE: prefer storm
 
   -- Highlight todo, notes, etc in comments
   vim.pack.add { gh 'folke/todo-comments.nvim' }
@@ -488,6 +557,50 @@ do
 
   -- ... and there is more!
   --  Check out: https://github.com/nvim-mini/mini.nvim
+
+  -- MINE: additional UI plugins
+
+  -- Diffview for side-by-side git diffs
+  vim.pack.add { gh 'sindrets/diffview.nvim' }
+
+  -- Table mode for markdown/rst tables
+  vim.pack.add { gh 'dhruvasagar/vim-table-mode' }
+
+  -- FGA (OpenFGA authz model editor)
+  vim.pack.add { gh 'hedengran/fga.nvim' }
+
+  -- Oil.nvim: edit filesystem like a buffer
+  vim.pack.add { gh 'stevearc/oil.nvim' }
+  require('oil').setup {
+    keymaps = {
+      ['g?'] = 'actions.show_help',
+      ['<CR>'] = 'actions.select',
+      ['<C-s>'] = 'actions.select_vsplit',
+      ['<C-h>'] = 'actions.select_split',
+      ['<C-t>'] = 'actions.select_tab',
+      ['<C-p>'] = 'actions.preview',
+      ['<C-c>'] = 'actions.close',
+      ['<C-l>'] = 'actions.refresh',
+      ['<'] = 'actions.parent',
+      ['>'] = 'actions.select',
+      ['_'] = 'actions.open_cwd',
+      ['`'] = 'actions.cd',
+      ['~'] = 'actions.tcd',
+      ['gs'] = 'actions.change_sort',
+      ['gx'] = 'actions.open_external',
+      ['g.'] = 'actions.toggle_hidden',
+      ['gya'] = 'actions.copy_entry_path',
+    },
+  }
+
+  -- Neogit: Magit-style git UI
+  vim.pack.add {
+    gh 'NeogitOrg/neogit',
+    gh 'nvim-lua/plenary.nvim', -- required by neogit (also used by telescope)
+  }
+  require('neogit').setup {
+    integrations = { diffview = true, telescope = true },
+  }
 end
 
 -- ============================================================
@@ -524,6 +637,7 @@ do
     gh 'nvim-lua/plenary.nvim',
     gh 'nvim-telescope/telescope.nvim',
     gh 'nvim-telescope/telescope-ui-select.nvim',
+    gh 'nvim-telescope/telescope-live-grep-args.nvim', -- MINE: live grep with ripgrep args
   }
   if vim.fn.executable 'make' == 1 then table.insert(telescope_plugins, gh 'nvim-telescope/telescope-fzf-native.nvim') end
 
@@ -534,12 +648,25 @@ do
   require('telescope').setup {
     -- You can put your default mappings / updates / etc. in here
     --  All the info you're looking for is in `:help telescope.setup()`
-    --
-    -- defaults = {
-    --   mappings = {
-    --     i = { ['<c-enter>'] = 'to_fuzzy_refine' },
-    --   },
-    -- },
+    defaults = {
+      -- MINE: search hidden files, use vertical layout
+      vimgrep_arguments = {
+        'rg',
+        '--color=never',
+        '--no-heading',
+        '--with-filename',
+        '--line-number',
+        '--column',
+        '--smart-case',
+        '--hidden',
+      },
+      layout_strategy = 'vertical',
+      layout_config = { width = 0.95, height = 0.95, preview_cutoff = 2 },
+      file_ignore_patterns = { '*lock.json' },
+      mappings = {
+        i = { ['<c-enter>'] = 'to_fuzzy_refine' },
+      },
+    },
     -- pickers = {}
     extensions = {
       ['ui-select'] = { require('telescope.themes').get_dropdown() },
@@ -549,6 +676,7 @@ do
   -- Enable Telescope extensions if they are installed
   pcall(require('telescope').load_extension, 'fzf')
   pcall(require('telescope').load_extension, 'ui-select')
+  pcall(require('telescope').load_extension, 'live_grep_args') -- MINE
 
   -- See `:help telescope.builtin`
   local builtin = require 'telescope.builtin'
@@ -598,14 +726,8 @@ do
     end,
   })
 
-  -- Override default behavior and theme when searching
-  vim.keymap.set('n', '<leader>/', function()
-    -- You can pass additional configuration to Telescope to change the theme, layout, etc.
-    builtin.current_buffer_fuzzy_find(require('telescope.themes').get_dropdown {
-      winblend = 10,
-      previewer = false,
-    })
-  end, { desc = '[/] Fuzzily search in current buffer' })
+  -- MINE: <leader>/ uses plain current_buffer_fuzzy_find (no dropdown override)
+  vim.keymap.set('n', '<leader>/', '<CMD>Telescope current_buffer_fuzzy_find<CR>', { desc = '[/] Search in current buffer' })
 
   -- It's also possible to pass additional configuration options.
   --  See `:help telescope.builtin.live_grep()` for information about particular keys
@@ -633,8 +755,6 @@ do
   -- [[ LSP Configuration ]]
   -- Brief aside: **What is LSP?**
   --
-  -- LSP is an initialism you've probably heard, but might not understand what it is.
-  --
   -- LSP stands for Language Server Protocol. It's a protocol that helps editors
   -- and language tooling communicate in a standardized fashion.
   --
@@ -659,6 +779,9 @@ do
   -- Useful status updates for LSP.
   vim.pack.add { gh 'j-hui/fidget.nvim' }
   require('fidget').setup {}
+
+  -- MINE: nvim-metals for Scala
+  vim.pack.add { gh 'scalameta/nvim-metals' }
 
   --  This function gets run when an LSP attaches to a particular buffer.
   --    That is to say, every time a new file is opened that is associated with
@@ -733,17 +856,6 @@ do
   --  See `:help lsp-config` for information about keys and how to configure
   ---@type table<string, vim.lsp.Config>
   local servers = {
-    -- clangd = {},
-    -- gopls = {},
-    -- pyright = {},
-    -- tsc = {},
-    --
-    -- Some languages (like rust) have entire language plugins that can be useful:
-    --    https://github.com/mrcjkb/rustaceanvim
-    --
-    -- But for many setups, the LSP (`rust_analyzer`) will work just fine
-    -- rust_analyzer = {},
-
     stylua = {}, -- Used to format Lua code
 
     -- Special Lua Config, as recommended by neovim help docs
@@ -774,6 +886,28 @@ do
       settings = {
         Lua = {
           format = { enable = false }, -- Disable formatting (formatting is done by stylua)
+        },
+      },
+    },
+
+    -- MINE: additional language servers
+    pyright = {},
+    ts_ls = {},
+    gopls = {},
+    gofumpt = {},
+    jdtls = {
+      cmd = {
+        'jdtls',
+        -- JAVA_HOME is not set in the macOS GUI environment (SDKMAN only sets it in
+        -- interactive shells). Hardcode the SDKMAN current symlink instead.
+        '--java-executable=' .. vim.fn.expand '~/.sdkman/candidates/java/current/bin/java',
+        '--jvm-arg=-javaagent:' .. vim.fn.expand '~/.local/share/nvim/mason/packages/jdtls/lombok.jar',
+        '-data',
+        vim.fn.expand '~/.cache/jdtls/' .. vim.fn.fnamemodify(vim.fn.getcwd(), ':t'),
+      },
+      settings = {
+        java = {
+          autobuild = { enabled = false },
         },
       },
     },
@@ -812,6 +946,26 @@ do
     vim.lsp.config(name, server)
     vim.lsp.enable(name)
   end
+
+  -- MINE: Scala metals (managed separately from mason)
+  local metals_config = require('metals').bare_config()
+  metals_config.settings = {
+    showImplicitArguments = true,
+    showImplicitConversionsAndClasses = true,
+    showInferredType = true,
+    superMethodLensesEnabled = true,
+  }
+  metals_config.init_options.statusBarProvider = 'on'
+
+  vim.api.nvim_create_autocmd('FileType', {
+    pattern = { 'scala', 'sbt' },
+    callback = function() require('metals').initialize_or_attach(metals_config) end,
+    group = vim.api.nvim_create_augroup('nvim-metals', { clear = true }),
+  })
+
+  -- MINE: Zig LSP (zls must be installed separately)
+  vim.lsp.config('zls', {})
+  vim.lsp.enable 'zls'
 end
 
 -- ============================================================
@@ -838,14 +992,14 @@ do
     default_format_opts = {
       lsp_format = 'fallback', -- Use external formatters if configured below, otherwise use LSP formatting. Set to `false` to disable LSP formatting entirely.
     },
-    -- You can also specify external formatters in here.
+    -- MINE: formatters per filetype
     formatters_by_ft = {
-      -- rust = { 'rustfmt' },
-      -- Conform can also run multiple formatters sequentially
-      -- python = { "isort", "black" },
-      --
-      -- You can use 'stop_after_first' to run the first available formatter from the list
-      -- javascript = { "prettierd", "prettier", stop_after_first = true },
+      lua = { 'stylua' },
+      python = { 'isort', 'black' },
+      javascript = { 'prettierd', 'prettier', stop_after_first = true },
+      typescript = { 'prettierd', 'prettier', stop_after_first = true },
+      java = { 'google-java-format' },
+      go = { 'gofumpt' },
     },
   }
 
@@ -896,7 +1050,7 @@ do
       -- <c-k>: Toggle signature help
       --
       -- See `:help blink-cmp-config-keymap` for defining your own keymap
-      preset = 'default',
+      preset = 'enter', -- MINE: prefer enter to accept
 
       -- For more advanced Luasnip keymaps (e.g. selecting choice nodes, expansion) see:
       --    https://github.com/L3MON4D3/LuaSnip?tab=readme-ov-file#keymaps
@@ -912,6 +1066,7 @@ do
       -- By default, you may press `<c-space>` to show the documentation.
       -- Optionally, set `auto_show = true` to show the documentation after a delay.
       documentation = { auto_show = false, auto_show_delay_ms = 500 },
+      accept = { auto_brackets = { enabled = true } }, -- MINE
     },
 
     sources = {
@@ -948,7 +1103,17 @@ do
   vim.pack.add { { src = gh 'nvim-treesitter/nvim-treesitter', version = 'main' } }
 
   -- Ensure basic parsers are installed
-  local parsers = { 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc' }
+  -- MINE: extended parser list
+  local parsers = {
+    'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc',
+    'javascript', 'typescript', 'tsx',
+    'python',
+    'go', 'gomod', 'gowork', 'gosum',
+    'java',
+    'scala',
+    'zig',
+    'hcl', 'json', 'yaml',
+  }
   require('nvim-treesitter').install(parsers)
 
   ---@param buf integer
@@ -963,10 +1128,10 @@ do
     -- Enable syntax highlighting and other treesitter features
     vim.treesitter.start(buf, language)
 
-    -- Enable treesitter based folds
+    -- MINE: enable treesitter folds
     -- For more info on folds see `:help folds`
-    -- vim.wo.foldexpr = 'v:lua.vim.treesitter.foldexpr()'
-    -- vim.wo.foldmethod = 'expr'
+    vim.wo.foldexpr = 'v:lua.vim.treesitter.foldexpr()'
+    vim.wo.foldmethod = 'expr'
 
     -- Check if treesitter indentation is available for this language, and if so enable it
     -- in case there is no indent query, the indentexpr will fallback to the vim's built in one
@@ -1017,7 +1182,7 @@ do
   -- require 'kickstart.plugins.debug'
   -- require 'kickstart.plugins.indent_line'
   -- require 'kickstart.plugins.lint'
-  -- require 'kickstart.plugins.autopairs'
+  require 'kickstart.plugins.autopairs' -- MINE: enabled
   -- require 'kickstart.plugins.neo-tree'
 
   -- NOTE: You can add your own plugins, configuration, etc. in `lua/custom/plugins/*.lua`.
